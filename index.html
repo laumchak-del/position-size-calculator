@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Position Size Calculator | 交易倉位計算器</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+                    },
+                    colors: {
+                        champagne: {
+                            50: '#fbf9f5',
+                            100: '#f5f0e6',
+                            200: '#e8dec8',
+                            500: '#D4AF37',
+                            600: '#b89428',
+                            700: '#8f711b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle scrollbars and number input spinners removal */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="bg-[#F8F8F6] text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col justify-between antialiased selection:bg-champagne-200 selection:text-slate-900">
+
+    <!-- Top Navigation Bar (with safe padding for mobile browsers/overlays) -->
+    <header class="border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md sticky top-0 z-30 pt-1 sm:pt-0">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-[#111827] dark:bg-champagne-500 text-white dark:text-slate-950 flex items-center justify-center shadow-sm shrink-0">
+                    <!-- Minimalist Trading Scale / Calculator SVG Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 3v18h18"/>
+                        <path d="m19 9-5 5-4-4-3 3"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+                        倉位風險計算器 <span class="hidden sm:inline font-normal text-slate-400 dark:text-slate-500">| Position Size Calculator</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 sm:hidden">Position Size Calculator</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Reset Button -->
+                <button id="resetBtn" type="button" title="重設預設值 / Reset" class="p-2.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 text-xs font-medium">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                    <span class="hidden md:inline">重設 Reset</span>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button id="themeToggle" type="button" aria-label="切換深色/淺色模式" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-all shadow-sm">
+                    <!-- Sun Icon (shown in dark mode) -->
+                    <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+                    </svg>
+                    <!-- Moon Icon (shown in light mode) -->
+                    <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 block dark:hidden text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-8 sm:py-8 flex-grow">
+        
+        <!-- Asset Selector Tabs -->
+        <div class="mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    交易品種選擇 / Instrument Preset
+                </label>
+                <span id="contractSpecBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-champagne-100 text-champagne-700 dark:bg-slate-800 dark:text-champagne-500 border border-champagne-200/60 dark:border-slate-700">
+                    1.00 Lot = 100 oz ($100 USD / $1 move)
+                </span>
+            </div>
+            
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 bg-slate-200/70 dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                <button type="button" data-asset="XAUUSD" class="asset-tab active py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex flex-col items-center justify-center bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
+                    <span>XAUUSD</span>
+                    <span class="text-[11px] font-normal text-slate-500 dark:text-slate-400">現貨黃金 Gold</span>
+                </button>
+                <button type="button" data-asset="EURUSD" class="asset-tab py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex flex-col items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    <span>EURUSD</span>
+                    <span class="text-[11px] font-normal text-slate-500 dark:text-slate-400">歐美外匯 Forex</span>
+                </button>
+                <button type="button" data-asset="HK50" class="asset-tab py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex flex-col items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    <span>HK50</span>
+                    <span class="text-[11px] font-normal text-slate-500 dark:text-slate-400">恒生指數 HSI CFD</span>
+                </button>
+                <button type="button" data-asset="CUSTOM" class="asset-tab py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex flex-col items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    <span>CUSTOM</span>
+                    <span class="text-[11px] font-normal text-slate-500 dark:text-slate-400">自訂合約 Custom</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Two-Column Layout: Left Inputs, Right Results -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Column: Input Parameters (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-5">
+                
+                <!-- Card 1: Account & Risk Settings -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-champagne-500"></span>
+                            帳戶與風險設定 / Account & Risk
+                        </h2>
+                    </div>
+
+                    <!-- Account Currency & Balance -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="currencySelect" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                                帳戶貨幣 Account
+                            </label>
+                            <select id="currencySelect" class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-champagne-500/40 focus:border-champagne-500 transition-all">
+                                <option value="USD" selected>USD ($)</option>
+                                <option value="HKD">HKD (HK$)</option>
+                            </select>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="accountBalance" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                                帳戶淨值 Account Balance
+                            </label>
+                            <div class="relative">
+                                <span id="balanceCurrencySymbol" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">$</span>
+                                <input type="number" id="accountBalance" value="10000" min="0" step="any" placeholder="10000" class="w-full h-11 pl-11 pr-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-base font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-champagne-500/40 focus:border-champagne-500 transition-all">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Exchange Rate Banner (Shown prominently when Account Currency != Profit Currency, or toggleable) -->
+                    <div id="fxRateBox" class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-slate-800/80 border border-amber-200/80 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-start gap-2.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-champagne-600 dark:text-champagne-500 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/>
+                            </svg>
+                            <div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-200">
+                                    跨幣種自動換算 / Currency Conversion
+                                </div>
+                                <p id="fxConversionNote" class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                                    帳戶為 <strong>USD</strong>，合約以 <strong>HKD</strong> 結算，已自動套用匯率換算。
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                            <label for="usdHkdRate" class="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">USD/HKD:</label>
+                            <input type="number" id="usdHkdRate" value="7.80" min="1" step="0.01" class="w-20 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-sm font-bold tabular-nums text-center text-slate-900 dark:text-white focus:outline-none focus:border-champagne-500">
+                            <button type="button" id="resetFxBtn" title="重設為 7.80" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:text-slate-900">
+                                7.80
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Risk % and Risk Amount Two-Way Sync -->
+                    <div class="pt-1">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-xs font-medium text-slate-600 dark:text-slate-400">
+                                單筆風險比例 / 金額 (Risk % & Amount)
+                            </label>
+                            <span class="text-[11px] text-slate-400 dark:text-slate-500">雙向自動同步 Two-way synced</span>
+                        </div>
+
+                        <!-- Quick Risk Percentage Buttons -->
+                        <div class="grid grid-cols-5 gap-1.5 mb-3">
+                            <button type="button" data-risk="0.5" class="risk-preset-btn py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:border-champagne-500 transition-all">0.5%</button>
+                            <button type="button" data-risk="1" class="risk-preset-btn active py-1.5 rounded-lg text-xs font-semibold border border-[#111827] dark:border-champagne-500 bg-[#111827] dark:bg-champagne-500 text-white dark:text-slate-950 transition-all">1.0%</button>
+                            <button type="button" data-risk="1.5" class="risk-preset-btn py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:border-champagne-500 transition-all">1.5%</button>
+                            <button type="button" data-risk="2" class="risk-preset-btn py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:border-champagne-500 transition-all">2.0%</button>
+                            <button type="button" data-risk="3" class="risk-preset-btn py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:border-champagne-500 transition-all">3.0%</button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <div class="relative">
+                                    <input type="number" id="riskPercent" value="1" min="0" max="100" step="0.1" class="w-full h-11 pl-3.5 pr-8 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-base font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-champagne-500/40 focus:border-champagne-500 transition-all">
+                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">%</span>
+                                </div>
+                                <span class="block text-[11px] text-slate-400 mt-1">風險百分比 Risk %</span>
+                            </div>
+
+                            <div>
+                                <div class="relative">
+                                    <span id="riskCurrencySymbol" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">$</span>
+                                    <input type="number" id="riskAmount" value="100" min="0" step="any" class="w-full h-11 pl-11 pr-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-base font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-champagne-500/40 focus:border-champagne-500 transition-all">
+                                </div>
+                                <span id="convertedRiskHint" class="block text-[11px] text-slate-400 mt-1">止損金額 Risk Money</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Card 2: Trade & Stop Loss Parameters -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-slate-800 dark:bg-slate-300"></span>
+                            止損與合約參數 / Stop Loss & Contract
+                        </h2>
+
+                        <!-- Mode Toggle Switch -->
+                        <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 self-start sm:self-auto">
+                            <button type="button" id="modePriceBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">
+                                價格模式 Price
+                            </button>
+                            <button type="button" id="modeDistanceBtn" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                                點數模式 Distance
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Mode A: Entry Price, Stop Loss Price, Optional Take Profit -->
+                    <div id="priceModeContainer" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="entryPrice" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                                    入場價格 Entry Price
+                                </label>
+                                <input type="number" id="entryPrice" value="2650.00" step="any" placeholder="0.00" class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-base font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-champagne-500/40 focus:border-champagne-500 transition-all">
+                            </div>
+
+                            <div>
+                                <label for="stopLossPrice" class="block text-xs font-medium text-rose-600 dark:text-rose-400 mb-1.5">
+                                    止損價格 Stop Loss (SL)
+                                </label>
+                                <input type="number" id="stopLossPrice" value="2640.00" step="any" placeholder="0.00" class="w-full h-11 px-3.5 rounded-xl bg-rose-50/40 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 text-base font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition-all">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                            <div>
+                                <label for="takeProfitPrice" class="block text-xs font-medium text-emerald-600 dark:text-emerald-400 mb-1.5">
+                                    止盈價格 Take Profit <span class="text-slate-400 font-normal">(選填 Optional)</span>
+                                </label>
+                                <input type="number" id="takeProfitPrice" value="2680.00" step="any" placeholder="選填以計算盈虧比 R:R" class="w-full h-11 px-3.5 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 text-base font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all">
+                            </div>
+
+                            <!-- Auto-detected Direction & Distance Badge -->
+                            <div class="h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between">
+                                <span id="tradeDirectionBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                                    做多 LONG
+                                </span>
+                                <span class="text-xs text-slate-500 dark:text-slate-400">
+                                    止損距離: <strong id="calculatedDistanceDisplay" class="text-slate-900 dark:text-white tabular-nums">10.00</strong> <span id="distanceUnitLabel1">USD move</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mode B: Direct Stop Loss Distance -->
+                    <div id="distanceModeContainer" class="hidden space-y-4">
+                        <div>
+                            <label for="directSlDistance" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                                止損距離 Stop Loss Distance (<span id="distanceUnitLabel2">USD / $1 move</span>)
+                            </label>
+                            <div class="relative">
+                                <input type="number" id="directSlDistance" value="10" min="0" step="any" placeholder="輸入止損點數或價格差" class="w-full h-11 px-3.5 pr-28 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-base font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-champagne-500/40 focus:border-champagne-500 transition-all">
+                                <span id="directUnitSuffix" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">USD move</span>
+                            </div>
+                            <p id="distanceHelperText" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                                例如：黃金由 2650 跌至 2640，止損距離為 <strong>10.00</strong> 美元（即 1000 點 / 100 pips）。
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Contract Specification & Volume Step Settings -->
+                    <div id="contractConfigBox" class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+                            <!-- Contract Profit Currency -->
+                            <div class="sm:col-span-4">
+                                <label for="profitCurrencySelect" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                                    合約結算貨幣 Profit CCY
+                                </label>
+                                <select id="profitCurrencySelect" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-champagne-500/40 focus:border-champagne-500 transition-all">
+                                    <option value="USD" selected>USD ($)</option>
+                                    <option value="HKD">HKD (HK$)</option>
+                                </select>
+                            </div>
+
+                            <!-- Value per 1.00 Lot -->
+                            <div class="sm:col-span-8">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="valuePerUnitMove" class="text-xs font-medium text-slate-600 dark:text-slate-400">
+                                        每 1.00 手/合約每單位波動價值
+                                    </label>
+                                    <span id="contractCustomTag" class="hidden text-[11px] font-medium text-champagne-600 dark:text-champagne-500">可自訂 Editable</span>
+                                </div>
+                                <div class="relative">
+                                    <span id="contractCurrencySymbol" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">USD</span>
+                                    <input type="number" id="valuePerUnitMove" value="100" min="0.0001" step="any" class="w-full h-10 pl-12 pr-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-champagne-500/40 focus:border-champagne-500 transition-all">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Volume Step Selector & Description -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                            <div>
+                                <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                                    手數步進單位 / Volume Step (Min Lot)
+                                </span>
+                                <p id="unitDefinitionDesc" class="text-[11px] text-slate-500 dark:text-slate-400">
+                                    每 $1.00 金價波動 = 100 USD / 手 (100 oz)
+                                </p>
+                            </div>
+
+                            <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shrink-0 self-start sm:self-center">
+                                <button type="button" data-step="0.01" class="step-btn active px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">0.01</button>
+                                <button type="button" data-step="0.1" class="step-btn px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">0.1</button>
+                                <button type="button" data-step="1" class="step-btn px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">1.0</button>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </section>
+            </div>
+
+            <!-- Right Column: Real-Time Calculation Outputs (5 cols on lg) -->
+            <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+                
+                <!-- Primary Output Card: Recommended Position Size -->
+                <div class="rounded-2xl bg-[#111827] dark:bg-slate-900 text-white p-6 shadow-lg border border-slate-800 relative overflow-hidden">
+                    <!-- Subtle decorative accent -->
+                    <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-champagne-500/15 blur-2xl pointer-events-none"></div>
+
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                            建議開倉手數 / Position Size
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <span id="stepBadgeResult" class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 tabular-nums">
+                                Step 0.01
+                            </span>
+                            <span id="assetLabelResult" class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-white/10 text-champagne-200">
+                                XAUUSD
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Big Number & Copy Button -->
+                    <div class="flex items-baseline justify-between gap-3 my-3">
+                        <div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="recommendedLots" class="text-5xl sm:text-6xl font-bold tracking-tight tabular-nums text-white">
+                                    0.10
+                                </span>
+                                <span id="lotUnitText" class="text-sm font-medium text-slate-400">
+                                    Lots 手
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1.5 tabular-nums">
+                                精確數值 Exact: <span id="exactLots" class="text-slate-300 font-medium">0.1000</span> <span class="text-slate-500">(向下取整保本 Rounded down)</span>
+                            </p>
+                        </div>
+
+                        <!-- One-Click Copy Button -->
+                        <button id="copyLotsBtn" type="button" class="shrink-0 px-4 py-3 rounded-xl bg-champagne-500 hover:bg-champagne-600 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm transition-all flex items-center gap-2 shadow-md cursor-pointer">
+                            <svg id="copyIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                            </svg>
+                            <svg id="checkIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"/>
+                            </svg>
+                            <span id="copyBtnText">複製 Copy</span>
+                        </button>
+                    </div>
+
+                    <!-- Warning Message Banner (Hidden unless invalid or < min volume step) -->
+                    <div id="warningBanner" class="hidden mt-3 p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs flex items-start gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0 text-rose-400 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+                        </svg>
+                        <span id="warningText">風險金額不足以開立最小手數，請調低止損距離或增加風險預算。</span>
+                    </div>
+                </div>
+
+                <!-- Secondary Metrics Grid -->
+                <div class="grid grid-cols-2 gap-3.5">
+                    <!-- Total Risk Amount Card -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <span class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                            實際止損風險 / Actual Risk
+                        </span>
+                        <div id="actualRiskDisplay" class="text-xl sm:text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                            $100.00
+                        </div>
+                        <span id="actualRiskPctDisplay" class="block text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums leading-snug">
+                            佔淨值 1.00%
+                        </span>
+                    </div>
+
+                    <!-- Pip / Point Value Card -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <span id="positionValueTitle" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                            本倉位每點價值 / Point Value
+                        </span>
+                        <div id="positionPipValueDisplay" class="text-xl sm:text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+                            $10.00
+                        </div>
+                        <span id="positionPipValueSub" class="block text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums leading-snug">
+                            每 $1.00 金價波動
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Risk-to-Reward (R:R) & Potential Reward Card -->
+                <div id="rrCard" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            盈虧比與潛在回報 / Reward & R:R
+                        </span>
+                        <span id="rrRatioBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60 tabular-nums">
+                            1 : 3.00 R
+                        </span>
+                    </div>
+
+                    <div id="rrActiveContent" class="space-y-3">
+                        <div class="flex items-baseline justify-between">
+                            <span class="text-xs text-slate-500 dark:text-slate-400">預期止盈獲利 Potential Profit</span>
+                            <span id="potentialProfitDisplay" class="text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                                +$300.00
+                            </span>
+                        </div>
+                        
+                        <!-- Visual R:R Bar -->
+                        <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+                            <div id="riskBarSegment" class="bg-rose-500 h-full transition-all duration-300" style="width: 25%"></div>
+                            <div id="rewardBarSegment" class="bg-emerald-500 h-full transition-all duration-300" style="width: 75%"></div>
+                        </div>
+                        <div class="flex justify-between text-[11px] text-slate-400 tabular-nums">
+                            <span>風險 Risk (1R)</span>
+                            <span id="tpDistanceText">止盈距離: 30.00</span>
+                        </div>
+                    </div>
+
+                    <div id="rrEmptyContent" class="hidden py-2 text-center">
+                        <p class="text-xs text-slate-400 dark:text-slate-500">
+                            在價格模式輸入「止盈價格 Take Profit」即可檢視風險回報比 (R:R)。
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Disclaimer -->
+    <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 border-t border-slate-200/60 dark:border-slate-800/80 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 dark:text-slate-500">
+        <p>專為差價合約 (CFD) 及外匯交易員設計 • 支援 USD/HKD 雙幣換算與最小手數步進取整。</p>
+        <p>Trading involves risk. Verify contract specifications with your broker.</p>
+    </footer>
+
+    <!-- Toast Notification for Copy Feedback -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2 border border-slate-700 dark:border-slate-200">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-400 dark:text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span id="toastMessage">已複製手數 0.10 至剪貼簿</span>
+    </div>
+
+    <script>
+        /**
+         * Position Size Calculator Logic
+         * Supports XAUUSD, EURUSD, HK50 (HKD Profit Currency + 0.1 Volume Step), and Custom CFD assets.
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            const STORAGE_KEY = 'cfd_pos_calc_v2';
+
+            // Currency Symbols Map
+            const CURRENCY_SYMBOLS = {
+                USD: '$',
+                HKD: 'HK$'
+            };
+
+            // Asset Preset Configurations
+            const ASSET_PRESETS = {
+                XAUUSD: {
+                    code: 'XAUUSD',
+                    badge: '1.00 Lot = 100 oz (100 USD / $1 move)',
+                    unitName: 'USD / $1 move',
+                    shortUnit: 'USD move',
+                    lotLabel: 'Lots 手',
+                    profitCurrency: 'USD',
+                    valuePerUnitMove: 100, // 100 USD per $1.00 price move per 1.00 lot
+                    volumeStep: 0.01,
+                    distanceMultiplier: 1,
+                    defaultEntry: 2650.00,
+                    defaultSL: 2640.00,
+                    defaultTP: 2680.00,
+                    defaultDist: 10,
+                    unitDesc: '每 $1.00 金價波動 = 100 USD / 手 (100 oz)',
+                    helperText: '例如：黃金由 2650 跌至 2640，止損距離為 <strong>10</strong> 美元（即 1000 點 / 100 pips）。',
+                    posValueSub: '每 $1.00 金價波動',
+                    editableDefault: false
+                },
+                EURUSD: {
+                    code: 'EURUSD',
+                    badge: '1.00 Lot = 100k units (10 USD / pip)',
+                    unitName: 'Pips (0.0001)',
+                    shortUnit: 'pips',
+                    lotLabel: 'Lots 手',
+                    profitCurrency: 'USD',
+                    valuePerUnitMove: 10, // 10 USD per 1 pip (0.0001) per 1.00 standard lot
+                    volumeStep: 0.01,
+                    distanceMultiplier: 10000,
+                    defaultEntry: 1.0850,
+                    defaultSL: 1.0830,
+                    defaultTP: 1.0910,
+                    defaultDist: 20,
+                    unitDesc: '每 1 Pip (0.0001) 波動 = 10 USD / 標準手 (100k)',
+                    helperText: '例如：EURUSD 由 1.0850 跌至 1.0830，止損距離為 <strong>20</strong> Pips。',
+                    posValueSub: '每 1 Pip (0.0001) 波動',
+                    editableDefault: false
+                },
+                HK50: {
+                    code: 'HK50',
+                    badge: '1.00 Contract = 1 HKD / pt (Step 0.1)',
+                    unitName: 'Points 點',
+                    shortUnit: 'pts',
+                    lotLabel: 'Contracts 張',
+                    profitCurrency: 'HKD',
+                    valuePerUnitMove: 1, // 1 HKD per 1.0 index point move per 1.00 contract
+                    volumeStep: 0.1,
+                    distanceMultiplier: 1,
+                    defaultEntry: 20500,
+                    defaultSL: 20470,
+                    defaultTP: 20590,
+                    defaultDist: 30,
+                    unitDesc: '每 1.0 指數點波動 = 1 HKD / 張 (港幣結算，最小 0.1 張)',
+                    helperText: '例如：恒指由 20500 跌至 20470，止損距離為 <strong>30</strong> 點 (Points)。',
+                    posValueSub: '每 1.0 指數點波動',
+                    editableDefault: true
+                },
+                CUSTOM: {
+                    code: 'CUSTOM',
+                    badge: 'Custom Contract / Point Value',
+                    unitName: 'Points / Units',
+                    shortUnit: 'units',
+                    lotLabel: 'Lots / Contracts',
+                    profitCurrency: 'USD',
+                    valuePerUnitMove: 10,
+                    volumeStep: 0.01,
+                    distanceMultiplier: 1,
+                    defaultEntry: 100.00,
+                    defaultSL: 95.00,
+                    defaultTP: 115.00,
+                    defaultDist: 5,
+                    unitDesc: '自訂結算貨幣、每單位波動價值與手數步進單位',
+                    helperText: '輸入價格變動單位數，系統將按設定的「合約結算貨幣」與「波動價值」自動換算。',
+                    posValueSub: '每 1 單位價格波動',
+                    editableDefault: true
+                }
+            };
+
+            // Load persisted settings from localStorage if available
+            function loadSavedPrefs() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : {};
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            const saved = loadSavedPrefs();
+
+            // Application State
+            let state = {
+                asset: saved.asset || 'XAUUSD',
+                currency: saved.currency || 'USD',
+                balance: typeof saved.balance === 'number' ? saved.balance : 10000,
+                riskPercent: typeof saved.riskPercent === 'number' ? saved.riskPercent : 1,
+                riskAmount: 100,
+                usdHkdRate: typeof saved.usdHkdRate === 'number' ? saved.usdHkdRate : 7.80,
+                slMode: saved.slMode || 'price', // 'price' or 'distance'
+                entryPrice: 2650.00,
+                stopLossPrice: 2640.00,
+                takeProfitPrice: 2680.00,
+                directSlDistance: 10,
+                profitCurrency: 'USD',
+                valuePerUnitMove: 100,
+                volumeStep: 0.01,
+                lastCalculatedLots: 0.10
+            };
+
+            // Calculate initial riskAmount from saved balance & riskPercent
+            state.riskAmount = parseFloat(((state.balance * state.riskPercent) / 100).toFixed(2));
+
+            // Save user preferences
+            function savePrefs() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        asset: state.asset,
+                        currency: state.currency,
+                        balance: state.balance,
+                        riskPercent: state.riskPercent,
+                        usdHkdRate: state.usdHkdRate,
+                        slMode: state.slMode
+                    }));
+                } catch (e) {
+                    // Ignore storage quota errors
+                }
+            }
+
+            // DOM Elements Cache
+            const els = {
+                themeToggle: document.getElementById('themeToggle'),
+                resetBtn: document.getElementById('resetBtn'),
+                assetTabs: document.querySelectorAll('.asset-tab'),
+                contractSpecBadge: document.getElementById('contractSpecBadge'),
+                currencySelect: document.getElementById('currencySelect'),
+                balanceCurrencySymbol: document.getElementById('balanceCurrencySymbol'),
+                riskCurrencySymbol: document.getElementById('riskCurrencySymbol'),
+                contractCurrencySymbol: document.getElementById('contractCurrencySymbol'),
+                accountBalance: document.getElementById('accountBalance'),
+                fxRateBox: document.getElementById('fxRateBox'),
+                fxConversionNote: document.getElementById('fxConversionNote'),
+                usdHkdRate: document.getElementById('usdHkdRate'),
+                resetFxBtn: document.getElementById('resetFxBtn'),
+                riskPresetBtns: document.querySelectorAll('.risk-preset-btn'),
+                riskPercent: document.getElementById('riskPercent'),
+                riskAmount: document.getElementById('riskAmount'),
+                convertedRiskHint: document.getElementById('convertedRiskHint'),
+                modePriceBtn: document.getElementById('modePriceBtn'),
+                modeDistanceBtn: document.getElementById('modeDistanceBtn'),
+                priceModeContainer: document.getElementById('priceModeContainer'),
+                distanceModeContainer: document.getElementById('distanceModeContainer'),
+                entryPrice: document.getElementById('entryPrice'),
+                stopLossPrice: document.getElementById('stopLossPrice'),
+                takeProfitPrice: document.getElementById('takeProfitPrice'),
+                tradeDirectionBadge: document.getElementById('tradeDirectionBadge'),
+                calculatedDistanceDisplay: document.getElementById('calculatedDistanceDisplay'),
+                distanceUnitLabel1: document.getElementById('distanceUnitLabel1'),
+                distanceUnitLabel2: document.getElementById('distanceUnitLabel2'),
+                directSlDistance: document.getElementById('directSlDistance'),
+                directUnitSuffix: document.getElementById('directUnitSuffix'),
+                distanceHelperText: document.getElementById('distanceHelperText'),
+                profitCurrencySelect: document.getElementById('profitCurrencySelect'),
+                valuePerUnitMove: document.getElementById('valuePerUnitMove'),
+                unitDefinitionDesc: document.getElementById('unitDefinitionDesc'),
+                contractCustomTag: document.getElementById('contractCustomTag'),
+                stepBtns: document.querySelectorAll('.step-btn'),
+                // Outputs
+                stepBadgeResult: document.getElementById('stepBadgeResult'),
+                assetLabelResult: document.getElementById('assetLabelResult'),
+                recommendedLots: document.getElementById('recommendedLots'),
+                lotUnitText: document.getElementById('lotUnitText'),
+                exactLots: document.getElementById('exactLots'),
+                copyLotsBtn: document.getElementById('copyLotsBtn'),
+                copyIcon: document.getElementById('copyIcon'),
+                checkIcon: document.getElementById('checkIcon'),
+                copyBtnText: document.getElementById('copyBtnText'),
+                warningBanner: document.getElementById('warningBanner'),
+                warningText: document.getElementById('warningText'),
+                actualRiskDisplay: document.getElementById('actualRiskDisplay'),
+                actualRiskPctDisplay: document.getElementById('actualRiskPctDisplay'),
+                positionPipValueDisplay: document.getElementById('positionPipValueDisplay'),
+                positionPipValueSub: document.getElementById('positionPipValueSub'),
+                rrRatioBadge: document.getElementById('rrRatioBadge'),
+                rrActiveContent: document.getElementById('rrActiveContent'),
+                rrEmptyContent: document.getElementById('rrEmptyContent'),
+                potentialProfitDisplay: document.getElementById('potentialProfitDisplay'),
+                riskBarSegment: document.getElementById('riskBarSegment'),
+                rewardBarSegment: document.getElementById('rewardBarSegment'),
+                tpDistanceText: document.getElementById('tpDistanceText'),
+                toastNotification: document.getElementById('toastNotification'),
+                toastMessage: document.getElementById('toastMessage')
+            };
+
+            // Determine decimal places from volumeStep (e.g. 0.01 -> 2, 0.1 -> 1, 1 -> 0)
+            function getStepDecimals(step) {
+                if (step >= 1) return 0;
+                if (step >= 0.1) return 1;
+                return 2;
+            }
+
+            // Format number with commas
+            function formatMoney(num, symbol = '$') {
+                if (isNaN(num) || !isFinite(num)) return `${symbol}0.00`;
+                return `${symbol}${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            }
+
+            // Update currency symbols and FX box visibility across UI
+            function updateCurrencyUI() {
+                const accSym = CURRENCY_SYMBOLS[state.currency] || '$';
+                els.balanceCurrencySymbol.textContent = accSym;
+                els.riskCurrencySymbol.textContent = accSym;
+                els.contractCurrencySymbol.textContent = state.profitCurrency;
+
+                // Show FX box prominently when account currency != profit currency
+                if (state.currency !== state.profitCurrency) {
+                    els.fxRateBox.classList.remove('hidden');
+                    els.fxConversionNote.innerHTML = `帳戶為 <strong>${state.currency}</strong>，合約以 <strong>${state.profitCurrency}</strong> 結算，已自動套用匯率換算。`;
+                } else {
+                    els.fxRateBox.classList.add('hidden');
+                }
+            }
+
+            // Highlight active risk preset button
+            function updateRiskPresetButtons() {
+                els.riskPresetBtns.forEach(btn => {
+                    const btnVal = parseFloat(btn.dataset.risk);
+                    if (Math.abs(btnVal - state.riskPercent) < 0.001) {
+                        btn.classList.add('bg-[#111827]', 'dark:bg-champagne-500', 'text-white', 'dark:text-slate-950', 'border-[#111827]', 'dark:border-champagne-500');
+                        btn.classList.remove('bg-slate-50', 'dark:bg-slate-800/60', 'text-slate-600', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-700');
+                    } else {
+                        btn.classList.remove('bg-[#111827]', 'dark:bg-champagne-500', 'text-white', 'dark:text-slate-950', 'border-[#111827]', 'dark:border-champagne-500');
+                        btn.classList.add('bg-slate-50', 'dark:bg-slate-800/60', 'text-slate-600', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-700');
+                    }
+                });
+            }
+
+            // Highlight active volume step button
+            function updateStepButtons() {
+                els.stepBtns.forEach(btn => {
+                    const btnStep = parseFloat(btn.dataset.step);
+                    if (Math.abs(btnStep - state.volumeStep) < 0.0001) {
+                        btn.classList.add('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                        btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+                    } else {
+                        btn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                        btn.classList.add('text-slate-500', 'dark:text-slate-400');
+                    }
+                });
+                const stepStr = state.volumeStep === 1 ? '1.0' : state.volumeStep.toString();
+                els.stepBadgeResult.textContent = `Step ${stepStr}`;
+            }
+
+            // Set SL Mode UI
+            function setSlMode(mode) {
+                state.slMode = mode;
+                if (mode === 'price') {
+                    els.modePriceBtn.classList.add('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    els.modePriceBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+                    els.modeDistanceBtn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    els.modeDistanceBtn.classList.add('text-slate-500', 'dark:text-slate-400');
+                    els.priceModeContainer.classList.remove('hidden');
+                    els.distanceModeContainer.classList.add('hidden');
+                } else {
+                    els.modeDistanceBtn.classList.add('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    els.modeDistanceBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+                    els.modePriceBtn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    els.modePriceBtn.classList.add('text-slate-500', 'dark:text-slate-400');
+                    els.distanceModeContainer.classList.remove('hidden');
+                    els.priceModeContainer.classList.add('hidden');
+                }
+                savePrefs();
+                calculate();
+            }
+
+            // Apply Asset Preset
+            function selectAsset(assetKey) {
+                const preset = ASSET_PRESETS[assetKey];
+                if (!preset) return;
+
+                state.asset = assetKey;
+                state.profitCurrency = preset.profitCurrency;
+                state.valuePerUnitMove = preset.valuePerUnitMove;
+                state.volumeStep = preset.volumeStep;
+                state.entryPrice = preset.defaultEntry;
+                state.stopLossPrice = preset.defaultSL;
+                state.takeProfitPrice = preset.defaultTP;
+                state.directSlDistance = preset.defaultDist;
+
+                // Update Tab Styles
+                els.assetTabs.forEach(tab => {
+                    if (tab.dataset.asset === assetKey) {
+                        tab.classList.add('bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                        tab.classList.remove('text-slate-600', 'dark:text-slate-400');
+                    } else {
+                        tab.classList.remove('bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                        tab.classList.add('text-slate-600', 'dark:text-slate-400');
+                    }
+                });
+
+                // Update UI labels and input values
+                els.contractSpecBadge.textContent = preset.badge;
+                els.assetLabelResult.textContent = preset.code;
+                els.lotUnitText.textContent = preset.lotLabel;
+                els.distanceUnitLabel1.textContent = preset.shortUnit;
+                els.distanceUnitLabel2.textContent = preset.unitName;
+                els.directUnitSuffix.textContent = preset.shortUnit;
+                els.distanceHelperText.innerHTML = preset.helperText;
+                els.unitDefinitionDesc.textContent = preset.unitDesc;
+                els.positionPipValueSub.textContent = preset.posValueSub;
+
+                els.profitCurrencySelect.value = preset.profitCurrency;
+                els.entryPrice.value = preset.defaultEntry;
+                els.stopLossPrice.value = preset.defaultSL;
+                els.takeProfitPrice.value = preset.defaultTP;
+                els.directSlDistance.value = preset.defaultDist;
+                els.valuePerUnitMove.value = preset.valuePerUnitMove;
+
+                if (preset.editableDefault) {
+                    els.contractCustomTag.classList.remove('hidden');
+                } else {
+                    els.contractCustomTag.classList.add('hidden');
+                }
+
+                updateCurrencyUI();
+                updateStepButtons();
+                savePrefs();
+                calculate();
+            }
+
+            // Convert amount from Account Currency to Contract Profit Currency
+            function toProfitCurrency(amountInAccountCcy) {
+                const rate = parseFloat(state.usdHkdRate) || 7.80;
+                if (state.currency === state.profitCurrency) return amountInAccountCcy;
+                if (state.currency === 'USD' && state.profitCurrency === 'HKD') {
+                    return amountInAccountCcy * rate;
+                }
+                if (state.currency === 'HKD' && state.profitCurrency === 'USD') {
+                    return amountInAccountCcy / rate;
+                }
+                return amountInAccountCcy;
+            }
+
+            // Convert amount from Contract Profit Currency back to Account Currency
+            function toAccountCurrency(amountInProfitCcy) {
+                const rate = parseFloat(state.usdHkdRate) || 7.80;
+                if (state.currency === state.profitCurrency) return amountInProfitCcy;
+                if (state.profitCurrency === 'HKD' && state.currency === 'USD') {
+                    return amountInProfitCcy / rate;
+                }
+                if (state.profitCurrency === 'USD' && state.currency === 'HKD') {
+                    return amountInProfitCcy * rate;
+                }
+                return amountInProfitCcy;
+            }
+
+            // Core Position Size Calculation Engine
+            function calculate() {
+                const preset = ASSET_PRESETS[state.asset];
+                const accSym = CURRENCY_SYMBOLS[state.currency] || '$';
+                const profitSym = CURRENCY_SYMBOLS[state.profitCurrency] || '$';
+                const balance = parseFloat(state.balance) || 0;
+                const riskMoneyAcc = parseFloat(state.riskAmount) || 0;
+                const valPerUnitProfitCcy = parseFloat(state.valuePerUnitMove) || 0;
+                const step = parseFloat(state.volumeStep) || 0.01;
+                const stepDecimals = getStepDecimals(step);
+
+                // Convert Risk Budget into Contract Profit Currency
+                const riskMoneyProfitCcy = toProfitCurrency(riskMoneyAcc);
+
+                // Update hint below Risk Money input if cross-currency
+                if (state.currency !== state.profitCurrency && riskMoneyAcc > 0) {
+                    els.convertedRiskHint.innerHTML = `止損預算 ≈ <strong class="text-slate-700 dark:text-slate-300 tabular-nums">${formatMoney(riskMoneyProfitCcy, profitSym)} ${state.profitCurrency}</strong>`;
+                } else {
+                    els.convertedRiskHint.textContent = '止損金額 Risk Money';
+                }
+
+                let slDistanceUnits = 0;
+                let tpDistanceUnits = 0;
+                let hasValidTP = false;
+                let isLong = true;
+
+                if (state.slMode === 'price') {
+                    const entry = parseFloat(els.entryPrice.value);
+                    const sl = parseFloat(els.stopLossPrice.value);
+                    const tp = parseFloat(els.takeProfitPrice.value);
+
+                    if (!isNaN(entry) && !isNaN(sl) && entry !== sl) {
+                        isLong = entry > sl;
+                        const rawDiff = Math.abs(entry - sl);
+                        slDistanceUnits = rawDiff * preset.distanceMultiplier;
+
+                        // Update Direction Badge
+                        if (isLong) {
+                            els.tradeDirectionBadge.textContent = '做多 LONG';
+                            els.tradeDirectionBadge.className = 'text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+                        } else {
+                            els.tradeDirectionBadge.textContent = '做空 SHORT';
+                            els.tradeDirectionBadge.className = 'text-xs font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300';
+                        }
+
+                        const distDecimals = preset.distanceMultiplier > 1 ? 1 : (state.asset === 'HK50' ? 0 : 2);
+                        els.calculatedDistanceDisplay.textContent = slDistanceUnits.toFixed(distDecimals);
+
+                        // Check Take Profit validity
+                        if (!isNaN(tp) && tp > 0) {
+                            if ((isLong && tp > entry) || (!isLong && tp < entry)) {
+                                hasValidTP = true;
+                                tpDistanceUnits = Math.abs(tp - entry) * preset.distanceMultiplier;
+                            }
+                        }
+                    } else {
+                        slDistanceUnits = 0;
+                        els.calculatedDistanceDisplay.textContent = '0';
+                        els.tradeDirectionBadge.textContent = '無效止損 INVALID';
+                        els.tradeDirectionBadge.className = 'text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300';
+                    }
+                } else {
+                    // Direct Distance Mode
+                    const directDist = parseFloat(els.directSlDistance.value);
+                    slDistanceUnits = (!isNaN(directDist) && directDist > 0) ? directDist : 0;
+                }
+
+                // Calculate Position Size in Contract Profit Currency
+                let exactLots = 0;
+                let safeLots = 0;
+
+                if (slDistanceUnits > 0 && valPerUnitProfitCcy > 0 && riskMoneyProfitCcy > 0) {
+                    const riskPerOneLotProfitCcy = slDistanceUnits * valPerUnitProfitCcy;
+                    exactLots = riskMoneyProfitCcy / riskPerOneLotProfitCcy;
+                    // Floor to nearest Volume Step (e.g., 0.1 for HK50, 0.01 for XAUUSD/EURUSD)
+                    // Add tiny epsilon (1e-9) to avoid floating-point precision drop (e.g., 3.4 / 0.1 = 33.99999999999999)
+                    const stepsCount = Math.floor((exactLots + 1e-9) / step);
+                    safeLots = parseFloat((stepsCount * step).toFixed(stepDecimals));
+                }
+
+                state.lastCalculatedLots = safeLots;
+
+                // Update Primary Output Display
+                els.recommendedLots.textContent = safeLots.toFixed(stepDecimals);
+                els.exactLots.textContent = exactLots.toFixed(4);
+
+                // Warning Banner Checks
+                if (slDistanceUnits <= 0) {
+                    els.warningBanner.classList.remove('hidden');
+                    els.warningText.textContent = '請輸入有效的入場價與止損價（兩者不可相同），或輸入大於 0 的止損距離。';
+                } else if (safeLots < step && riskMoneyAcc > 0) {
+                    els.warningBanner.classList.remove('hidden');
+                    els.warningText.textContent = `計算手數 (${exactLots.toFixed(4)}) 低於最小步進單位 ${step} 手，請調低止損距離或增加風險金額。`;
+                } else {
+                    els.warningBanner.classList.add('hidden');
+                }
+
+                // Calculate Actual Risk & Position Point Value based on Safe Lots
+                const effectiveLots = safeLots > 0 ? safeLots : 0;
+                const actualRiskProfitCcy = effectiveLots * slDistanceUnits * valPerUnitProfitCcy;
+                const actualRiskAccountCcy = toAccountCurrency(actualRiskProfitCcy);
+                const actualRiskPct = balance > 0 ? (actualRiskAccountCcy / balance) * 100 : 0;
+
+                const positionPointValProfitCcy = effectiveLots * valPerUnitProfitCcy;
+                const positionPointValAccCcy = toAccountCurrency(positionPointValProfitCcy);
+
+                // Display Actual Risk
+                els.actualRiskDisplay.textContent = formatMoney(actualRiskAccountCcy, accSym);
+                if (state.currency !== state.profitCurrency) {
+                    els.actualRiskPctDisplay.textContent = `(${formatMoney(actualRiskProfitCcy, profitSym)}) • 佔淨值 ${actualRiskPct.toFixed(2)}%`;
+                } else {
+                    els.actualRiskPctDisplay.textContent = `佔淨值 ${actualRiskPct.toFixed(2)}%` + (safeLots > 0 && Math.abs(actualRiskAccountCcy - riskMoneyAcc) > 0.01 ? ` (預算 ${formatMoney(riskMoneyAcc, accSym)})` : '');
+                }
+
+                // Display Point Value
+                if (state.currency !== state.profitCurrency) {
+                    els.positionPipValueDisplay.textContent = `${positionPointValProfitCcy.toFixed(2)} ${state.profitCurrency}`;
+                    els.positionPipValueSub.textContent = `≈ ${formatMoney(positionPointValAccCcy, accSym)} / ${preset.shortUnit}`;
+                } else {
+                    els.positionPipValueDisplay.textContent = formatMoney(positionPointValAccCcy, accSym);
+                    els.positionPipValueSub.textContent = preset.posValueSub;
+                }
+
+                // Update Reward & R:R Card
+                if (state.slMode === 'price' && hasValidTP && slDistanceUnits > 0) {
+                    els.rrActiveContent.classList.remove('hidden');
+                    els.rrEmptyContent.classList.add('hidden');
+                    els.rrRatioBadge.classList.remove('hidden');
+
+                    const rrRatio = tpDistanceUnits / slDistanceUnits;
+                    const potentialProfitInProfitCcy = effectiveLots * tpDistanceUnits * valPerUnitProfitCcy;
+                    const potentialProfitInAccCcy = toAccountCurrency(potentialProfitInProfitCcy);
+                    const distDecimals = preset.distanceMultiplier > 1 ? 1 : (state.asset === 'HK50' ? 0 : 2);
+
+                    els.rrRatioBadge.textContent = `1 : ${rrRatio.toFixed(2)} R`;
+                    els.potentialProfitDisplay.textContent = `+${formatMoney(potentialProfitInAccCcy, accSym)}`;
+                    els.tpDistanceText.textContent = `止盈距離: ${tpDistanceUnits.toFixed(distDecimals)} ${preset.shortUnit}`;
+
+                    // Update visual bar proportions
+                    const riskShare = (1 / (1 + rrRatio)) * 100;
+                    const rewardShare = 100 - riskShare;
+                    els.riskBarSegment.style.width = `${Math.max(10, Math.min(90, riskShare))}%`;
+                    els.rewardBarSegment.style.width = `${Math.max(10, Math.min(90, rewardShare))}%`;
+                } else {
+                    els.rrActiveContent.classList.add('hidden');
+                    els.rrEmptyContent.classList.remove('hidden');
+                    els.rrRatioBadge.classList.add('hidden');
+                }
+            }
+
+            // Event Listeners: Asset Tabs
+            els.assetTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    selectAsset(tab.dataset.asset);
+                });
+            });
+
+            // Event Listeners: Currency & Balance
+            els.currencySelect.addEventListener('change', (e) => {
+                state.currency = e.target.value;
+                updateCurrencyUI();
+                savePrefs();
+                calculate();
+            });
+
+            els.accountBalance.addEventListener('input', (e) => {
+                state.balance = parseFloat(e.target.value) || 0;
+                state.riskAmount = parseFloat(((state.balance * state.riskPercent) / 100).toFixed(2));
+                els.riskAmount.value = state.riskAmount;
+                savePrefs();
+                calculate();
+            });
+
+            // Event Listeners: USD/HKD Exchange Rate
+            els.usdHkdRate.addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                state.usdHkdRate = (!isNaN(val) && val > 0) ? val : 7.80;
+                savePrefs();
+                calculate();
+            });
+
+            els.resetFxBtn.addEventListener('click', () => {
+                state.usdHkdRate = 7.80;
+                els.usdHkdRate.value = '7.80';
+                savePrefs();
+                calculate();
+            });
+
+            // Event Listeners: Two-Way Synced Risk % and Risk Amount
+            els.riskPercent.addEventListener('input', (e) => {
+                const pct = parseFloat(e.target.value);
+                state.riskPercent = isNaN(pct) ? 0 : pct;
+                state.riskAmount = parseFloat(((state.balance * state.riskPercent) / 100).toFixed(2));
+                els.riskAmount.value = state.riskAmount;
+                updateRiskPresetButtons();
+                savePrefs();
+                calculate();
+            });
+
+            els.riskAmount.addEventListener('input', (e) => {
+                const amt = parseFloat(e.target.value);
+                state.riskAmount = isNaN(amt) ? 0 : amt;
+                if (state.balance > 0) {
+                    state.riskPercent = parseFloat(((state.riskAmount / state.balance) * 100).toFixed(2));
+                    els.riskPercent.value = state.riskPercent;
+                }
+                updateRiskPresetButtons();
+                savePrefs();
+                calculate();
+            });
+
+            els.riskPresetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const pct = parseFloat(btn.dataset.risk);
+                    state.riskPercent = pct;
+                    els.riskPercent.value = pct;
+                    state.riskAmount = parseFloat(((state.balance * pct) / 100).toFixed(2));
+                    els.riskAmount.value = state.riskAmount;
+                    updateRiskPresetButtons();
+                    savePrefs();
+                    calculate();
+                });
+            });
+
+            // Event Listeners: SL Mode Toggle
+            els.modePriceBtn.addEventListener('click', () => setSlMode('price'));
+            els.modeDistanceBtn.addEventListener('click', () => setSlMode('distance'));
+
+            // Event Listeners: Price, Distance, Profit Currency, Multiplier & Volume Step
+            [els.entryPrice, els.stopLossPrice, els.takeProfitPrice, els.directSlDistance].forEach(input => {
+                input.addEventListener('input', calculate);
+            });
+
+            els.profitCurrencySelect.addEventListener('change', (e) => {
+                state.profitCurrency = e.target.value;
+                updateCurrencyUI();
+                calculate();
+            });
+
+            els.valuePerUnitMove.addEventListener('input', (e) => {
+                state.valuePerUnitMove = parseFloat(e.target.value) || 0;
+                calculate();
+            });
+
+            els.stepBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.volumeStep = parseFloat(btn.dataset.step) || 0.01;
+                    updateStepButtons();
+                    calculate();
+                });
+            });
+
+            // One-Click Copy Button
+            let toastTimeout;
+            els.copyLotsBtn.addEventListener('click', () => {
+                const stepDecimals = getStepDecimals(state.volumeStep);
+                const textToCopy = state.lastCalculatedLots.toFixed(stepDecimals);
+                
+                const tempInput = document.createElement('textarea');
+                tempInput.value = textToCopy;
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                
+                try {
+                    document.execCommand('copy');
+                    els.copyIcon.classList.add('hidden');
+                    els.checkIcon.classList.remove('hidden');
+                    els.copyBtnText.textContent = '已複製!';
+                    
+                    els.toastMessage.textContent = `已複製手數 ${textToCopy} 至剪貼簿`;
+                    els.toastNotification.classList.remove('translate-y-16', 'opacity-0');
+                    
+                    clearTimeout(toastTimeout);
+                    toastTimeout = setTimeout(() => {
+                        els.copyIcon.classList.remove('hidden');
+                        els.checkIcon.classList.add('hidden');
+                        els.copyBtnText.textContent = '複製 Copy';
+                        els.toastNotification.classList.add('translate-y-16', 'opacity-0');
+                    }, 2200);
+                } catch (err) {
+                    console.error('Copy failed', err);
+                } finally {
+                    document.body.removeChild(tempInput);
+                }
+            });
+
+            // Theme Toggle (Light / Dark)
+            els.themeToggle.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+            });
+
+            // Reset Button
+            els.resetBtn.addEventListener('click', () => {
+                state.currency = 'USD';
+                state.balance = 10000;
+                state.riskPercent = 1;
+                state.riskAmount = 100;
+                state.usdHkdRate = 7.80;
+                els.currencySelect.value = 'USD';
+                els.accountBalance.value = 10000;
+                els.riskPercent.value = 1;
+                els.riskAmount.value = 100;
+                els.usdHkdRate.value = '7.80';
+                updateRiskPresetButtons();
+                selectAsset(state.asset);
+            });
+
+            // Hydrate UI from Initial / Saved State
+            els.currencySelect.value = state.currency;
+            els.accountBalance.value = state.balance;
+            els.riskPercent.value = state.riskPercent;
+            els.riskAmount.value = state.riskAmount;
+            els.usdHkdRate.value = state.usdHkdRate.toFixed(2);
+
+            updateRiskPresetButtons();
+            selectAsset(state.asset);
+            setSlMode(state.slMode);
+        });
+    </script>
+</body>
+</html>
